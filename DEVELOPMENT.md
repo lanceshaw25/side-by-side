@@ -97,6 +97,20 @@ Study-note links open an aside on the current page. This works with the two-tab 
 
 Changing only `lang` loads the same content in the other language. This is what makes automatic tab pairing possible.
 
+### 6. The beta site
+
+`beta.churchofjesuschrist.org` previews upcoming site changes. Its paragraph IDs match `www`, so the extension runs on both (manifest matches and `STUDY_PAGES` in `background.ts`). Pairing ignores the host, so a beta tab and a `www` tab of the same page sync. Beta differences seen so far:
+
+* The main page can still be scrolled while a side panel is open.
+* Annotations show in the side panel.
+* Talks have the site's own paragraph numbers, marked by `data-paragraph-numbers="true"` on `.body`. They use a CSS counter too, so the extension's numbering rules skip those pages completely (our `counter-reset` would otherwise replace theirs and every paragraph shows as 1). Lessons have it set to `"false"`.
+* Their numbers sit centered in a 40px left margin, where the purple bar was, so on those pages the bar is drawn 8px from the text instead of 20px.
+* The content article has no `id="main"`. The end-of-page spacer matches `article[data-content-type]` instead, which both sites have.
+
+### 7. The side panel can hold a whole talk, with clashing IDs
+
+On `www`, a cross-reference link (e.g. to a talk from a Come Follow Me lesson) opens the talk in a side panel, an `<aside>`, on the same page. Older talks (e.g. 2020) use IDs like `p1`, `p2`, the same as lessons, so scrolling the panel used to sync the other tab to the lesson's matching paragraph. Anchors inside an `<aside>` are now ignored, and `alignTo` skips them when looking an ID up.
+
 ## Design
 
 ### Reading position
@@ -129,7 +143,7 @@ Paragraphs inside numbered lists are indented. `measureListIndents()` in `conten
 The Gospel Library mobile app numbers conference talk paragraphs, and teachers refer to those numbers in class. The website doesn't show them, so the extension adds them in the left margin, left of the purple bar.
 
 * A CSS counter does the counting: reset on each `.body-block`, plus one for every `p[data-aid]` inside it. Headings, the title and author block, and the notes footer aren't counted. Paragraphs inside numbered lists are counted, which matches the app.
-* Only on pages whose article has `data-content-type="general-conference-talk"`.
+* Only on pages whose article has `data-content-type="general-conference-talk"`, and not where the site numbers paragraphs itself (beta, see Discovery 6).
 * The number is a floated `::before` with a negative left margin, so it hangs outside the text without `position: relative` (see Discovery 3).
 * It's on while `<html>` has the `sbs-numbers` class, set from the `PARAGRAPH_NUMBERS` constant in `content.ts`. The settings popup can later toggle that class.
 * English and Portuguese have the same paragraphs, so the numbers match between languages.

@@ -3,9 +3,16 @@
 // so nothing is lost when Chrome shuts this worker down between uses.
 import type { PositionMessage } from "./messages";
 
-const STUDY_PAGES = "https://www.churchofjesuschrist.org/study/*";
+// The regular site and the beta preview of upcoming site changes. Must match
+// the content_scripts matches in manifest.json.
+const STUDY_PAGES = [
+  "https://www.churchofjesuschrist.org/study/*",
+  "https://beta.churchofjesuschrist.org/study/*",
+];
 
 // The talk a URL shows, and in which language. A URL without ?lang= is English.
+// The host is ignored, so a beta tab and a www tab of the same page still
+// pair (their paragraph IDs match).
 function describe(url: string): { path: string; lang: string } {
   const parsed = new URL(url);
   return {

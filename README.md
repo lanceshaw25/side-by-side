@@ -8,6 +8,7 @@ A Chrome extension for reading General Conference talks and scriptures on [churc
 * Conference talks show paragraph numbers in the margin, matching the Gospel Library app, so you can follow along when a teacher says "paragraph 12".
 * Both pages stay normal Church website pages, so annotations, highlights, and study notes keep working.
 * Works with mouse, keyboard, trackpad, touch, and pen.
+* Works on the beta site (`beta.churchofjesuschrist.org`) too. Beta talks already have their own paragraph numbers, so the extension doesn't add a second set.
 
 ## Setup
 
@@ -52,7 +53,8 @@ Tabs are paired automatically when they show the same page in different language
 
 ### Good to know
 
-* **Study notes:** the side with a note open can't be scrolled (the site locks it), but it keeps following the other side.
+* **Study notes:** the side with a note open can't be scrolled (the site locks it), but it keeps following the other side. On the beta site, it can still be scrolled.
+* **Side panel:** a talk opened from a link in the side panel scrolls on its own. It doesn't move the other tab.
 * **Following links:** navigating one tab doesn't move the other yet. Navigate both to the same page and syncing resumes.
 * **End of a talk:** extra blank space after the last paragraph lets the final paragraphs line up too.
 * **Scrollbar dragging** may not sync. Use the wheel, keyboard, trackpad, or touch.

@@ -6,10 +6,16 @@
   "background": {
     "service_worker": "background.js"
   },
-  "host_permissions": ["https://www.churchofjesuschrist.org/*"],
+  "host_permissions": [
+    "https://www.churchofjesuschrist.org/*",
+    "https://beta.churchofjesuschrist.org/*"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://www.churchofjesuschrist.org/study/*"],
+      "matches": [
+        "https://www.churchofjesuschrist.org/study/*",
+        "https://beta.churchofjesuschrist.org/study/*"
+      ],
       "js": ["content.js"],
       "css": ["content.css"],
       "run_at": "document_idle"

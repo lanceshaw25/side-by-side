@@ -12,9 +12,18 @@
   border-image-outset: 0 0 0 calc(20px + var(--sbs-indent, 0px));
 }
 
+/* Where the site draws its own paragraph numbers (beta), they're centered
+   about 20px left of the text, right where our bar goes. Tuck the bar in
+   between the text and the number instead. */
+[data-paragraph-numbers="true"] .sbs-current {
+  border-image-outset: 0 0 0 calc(8px + var(--sbs-indent, 0px));
+}
+
 /* Blank space after the talk, so the last paragraphs can still scroll up to
-   the reading line (30% down) instead of the page running out first. */
-article#main::after {
+   the reading line (30% down) instead of the page running out first.
+   Matched by data-content-type, which both www and beta put on the content
+   article (beta has no id="main"). Not in side panels (<aside>). */
+article[data-content-type]:not(aside *)::after {
   content: "";
   display: block;
   height: 70vh;
@@ -24,17 +33,21 @@ article#main::after {
    Only on when content.ts adds the sbs-numbers class to <html>.
    A CSS counter does the counting: reset once per talk body, +1 for each
    paragraph (headings, the title block, and the notes footer don't count).
-   Both languages have the same paragraphs, so the numbers match. */
-.sbs-numbers [data-content-type="general-conference-talk"] .body-block {
+   Both languages have the same paragraphs, so the numbers match.
+   The beta site numbers talk paragraphs itself, with its own CSS counter,
+   and marks that with data-paragraph-numbers="true". These rules skip those
+   pages entirely: hiding just our numbers isn't enough, because our
+   counter-reset replaces theirs and every paragraph shows as 1. */
+.sbs-numbers [data-content-type="general-conference-talk"] .body-block:not([data-paragraph-numbers="true"] *) {
   counter-reset: sbs-paragraph;
 }
-.sbs-numbers [data-content-type="general-conference-talk"] .body-block p[data-aid] {
+.sbs-numbers [data-content-type="general-conference-talk"] .body-block:not([data-paragraph-numbers="true"] *) p[data-aid] {
   counter-increment: sbs-paragraph;
 }
 /* The number hangs in the left margin, left of the purple bar. A float with
    a negative left margin sits outside the text without pushing it over and
    without position: relative (which broke the site's blue bar before). */
-.sbs-numbers [data-content-type="general-conference-talk"] .body-block p[data-aid]::before {
+.sbs-numbers [data-content-type="general-conference-talk"] .body-block:not([data-paragraph-numbers="true"] *) p[data-aid]::before {
   content: counter(sbs-paragraph);
   float: left;
   width: 2em;

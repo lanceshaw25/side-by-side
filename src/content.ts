@@ -7,7 +7,10 @@ import type { PositionMessage } from "./messages";
 const READING_LINE_PERCENT = 30; // % down the screen; must match content.css
 // Title, headings, and paragraphs (data-aid), plus illustrations in manuals
 // like Book of Mormon Stories (<img id="img1">, which have no data-aid).
-const ANCHORS = "[data-aid][id]:not(article), img[id^='img']";
+// Anything inside an <aside> is skipped: that's the site's side panel, which
+// can show a whole linked talk. Older talks reuse IDs like p1, p2, so its
+// paragraphs would otherwise be mistaken for the page's own.
+const ANCHORS = "[data-aid][id]:not(article):not(aside *), img[id^='img']:not(aside *)";
 const MARK_CLASS = "sbs-current"; // styled in content.css
 const DEBUG = false; // show the magenta line and log positions
 const PARAGRAPH_NUMBERS = true; // number talk paragraphs like the app (content.css)
@@ -214,7 +217,8 @@ function scrollContainerOf(el: Element): Element {
 // Scroll so that `fraction` of the way through paragraph `id` sits on our
 // reading line, the same spot the reader is at in the other tab.
 function alignTo(id: string, fraction: number): void {
-  const el = document.getElementById(id);
+  // Not getElementById: a side panel may hold a second element with this ID.
+  const el = [...document.querySelectorAll(`[id="${CSS.escape(id)}"]`)].find((e) => e.matches(ANCHORS));
   if (!el) return; // no counterpart in this language
   const rect = el.getBoundingClientRect();
   const lineY = window.innerHeight * (READING_LINE_PERCENT / 100);
