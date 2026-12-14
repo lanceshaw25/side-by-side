@@ -1,7 +1,7 @@
 // Runs on every churchofjesuschrist.org/study page. Marks the paragraph
 // crossing the reading line, tracks how far through it the reader is, and
 // reports that to the background worker for the paired tab.
-import type { PositionMessage } from "./messages";
+import type { PingMessage, PositionMessage, WhereMessage } from "./messages";
 
 // ---------- Settings ----------
 const READING_LINE_PERCENT = 30; // % down the screen; must match content.css
@@ -79,6 +79,7 @@ new MutationObserver(() => {
     scanQueued = false;
     observeAnchors();
     measureListIndents();
+    tryCatchUp(); // the paragraph we're waiting for may have just arrived
   });
 }).observe(document.body, { childList: true, subtree: true });
 
@@ -156,15 +157,23 @@ function readerIsScrollingHere(): boolean {
 }
 
 // ---------- Sending our position to the paired tab ----------
-let lastSent = "";
-
-async function reportPosition(): Promise<void> {
-  if (!current || !readerIsScrollingHere()) return;
-  const message: PositionMessage = {
+// Where the reader is in this tab, or null before any paragraph has
+// reached the reading line.
+function currentPosition(): PositionMessage | null {
+  if (!current) return null;
+  return {
     type: "position",
     id: current.id,
     fraction: Math.round(fractionRead(current) * 100) / 100,
   };
+}
+
+let lastSent = "";
+
+async function reportPosition(): Promise<void> {
+  if (!readerIsScrollingHere()) return;
+  const message = currentPosition();
+  if (!message) return;
 
   // Only send when something changed (scrolling past a margin, for example,
   // would otherwise repeat the same position many times).
@@ -216,22 +225,67 @@ function scrollContainerOf(el: Element): Element {
 
 // Scroll so that `fraction` of the way through paragraph `id` sits on our
 // reading line, the same spot the reader is at in the other tab.
-function alignTo(id: string, fraction: number): void {
+// Returns false if this page has no such paragraph (yet).
+function alignTo(id: string, fraction: number): boolean {
   // Not getElementById: a side panel may hold a second element with this ID.
   const el = [...document.querySelectorAll(`[id="${CSS.escape(id)}"]`)].find((e) => e.matches(ANCHORS));
-  if (!el) return; // no counterpart in this language
+  if (!el) return false; // no counterpart in this language, or not loaded yet
   const rect = el.getBoundingClientRect();
   const lineY = window.innerHeight * (READING_LINE_PERCENT / 100);
   const pointY = rect.top + fraction * rect.height; // that spot, on screen right now
   scrollContainerOf(el).scrollBy({ top: pointY - lineY, behavior: "instant" });
+  return true;
 }
 
-chrome.runtime.onMessage.addListener((message: PositionMessage) => {
+chrome.runtime.onMessage.addListener((message: PositionMessage | PingMessage | WhereMessage, _sender, sendResponse) => {
+  if (message.type === "ping") {
+    sendResponse(true); // "yes, I'm here"
+    return;
+  }
+  if (message.type === "where") {
+    sendResponse(currentPosition()); // the partner tab just loaded and wants to catch up
+    return;
+  }
   if (message.type !== "position") return;
   if (readerIsScrollingHere()) return; // the reader is in control of this tab
   if (DEBUG) console.log("received", message.id, message.fraction);
   alignTo(message.id, message.fraction);
 });
+
+// ---------- Catching up when this tab opens ----------
+// A tab that just loaded (opened by the toolbar button, or reloaded) asks
+// its partner where the reader is and jumps there, instead of sitting at the
+// top of the page until the next scroll.
+const CATCH_UP_GIVE_UP_MS = 5000; // after loading; don't jump around later
+let catchUp: PositionMessage | null = null; // where to go, until we've got there
+
+// Try to jump to the partner's position. If that paragraph hasn't loaded yet,
+// keep it and try again when the page changes (from the MutationObserver).
+function tryCatchUp(): void {
+  if (!catchUp) return;
+  // Give up once the reader starts scrolling here, or it's taking too long.
+  // performance.now() counts from when this page started loading.
+  if (readerIsScrollingHere() || performance.now() > CATCH_UP_GIVE_UP_MS) {
+    catchUp = null;
+    return;
+  }
+  if (alignTo(catchUp.id, catchUp.fraction)) catchUp = null;
+}
+
+async function askPartnerWhereTheReaderIs(): Promise<void> {
+  const where: WhereMessage = { type: "where" };
+  try {
+    const answer: PositionMessage | null = await chrome.runtime.sendMessage(where);
+    if (DEBUG) console.log("catch up to", answer);
+    if (!answer) return; // no partner, or it isn't on a paragraph yet
+    catchUp = answer;
+    tryCatchUp();
+  } catch {
+    // The extension was reloaded; reloading the tab fixes it.
+  }
+}
+
+void askPartnerWhereTheReaderIs();
 
 // ---------- Debug ----------
 if (DEBUG) {

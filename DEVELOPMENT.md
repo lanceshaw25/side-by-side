@@ -236,7 +236,7 @@ Goal: everything usable by touch alone on the Surface, with no keyboard. Prefer 
 
 **Other languages:** Spanish (`lang=spa`) already works with the current URL pairing. Any language whose pages share paragraph IDs should work.
 
-**Chrome's Split View API:** `chrome.tabs.create({ splitWithTabId })` opens a tab split with an existing one, and each tab reports a `splitViewId`. Exactly which Chrome version added the API is unconfirmed (we use Chrome 153 and 156), so feature-detect it and fall back to URL pairing.
+**Chrome's Split View API:** `chrome.tabs.create({ splitWithTabId })` opens a tab split with an existing one, and each tab reports a `splitViewId`. `splitViewId` arrived in Chrome 140, and `splitWithTabId` and `chrome.tabs.createSplit` in Chrome 155 (per `@types/chrome`). We now run Chrome 158 and 159.
 
 Planned, in a suggested order:
 
@@ -253,7 +253,9 @@ Planned, in a suggested order:
    * Paragraph numbers on or off (toggles the `sbs-numbers` class).
    * Partner language. Works in both directions: an English page opens Portuguese, and a Portuguese page opens English.
    * URL matching on or off.
-4. **Open-in-split button** in the popup: swaps `lang` in the current URL for the configured language and opens it with `splitWithTabId`, linked to the current tab. Fallback: a second window positioned beside the first (works on X11, usually not on Wayland). A keyboard shortcut or right-click menu item can be added as an extra.
+4. **Open-in-split button** ✅ (first version). Tapping the toolbar button (`chrome.action.onClicked` in `background.ts`) on a study page swaps `lang` (`por` ↔ `eng`; other languages open `por`, set by `LANGUAGES`) and opens the page with `splitWithTabId`. If Chrome refuses (older Chrome, or the tab is already split), it opens the tab next to the current one. If the page is already open in another language, it switches to that tab. Before opening, it pings the tab's content script and reloads the tab if no reply comes back (a leftover script from before an extension reload). Tested on the laptop (Chrome 159).
+   * Still to do: move it into the settings popup once that exists (a popup replaces `onClicked`), use the configured language, and link the two tabs explicitly. A keyboard shortcut or right-click menu item can be added as an extra.
+   * The new tab lines up right away. Every tab, when it loads, sends a `where` message. The worker asks the partner tab, which answers with its current position. If that paragraph hasn't loaded yet, the new tab retries as content arrives, for up to 5 seconds after loading, and gives up if the reader starts scrolling it. This also lines up a reloaded tab.
 
 Someday:
 

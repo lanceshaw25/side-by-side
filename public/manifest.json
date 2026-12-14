@@ -3,6 +3,9 @@
   "name": "Side-by-Side",
   "version": "0.1.0",
   "description": "Keeps English and Portuguese General Conference talks aligned paragraph by paragraph.",
+  "action": {
+    "default_title": "Open this page in the other language, side by side"
+  },
   "background": {
     "service_worker": "background.js"
   },

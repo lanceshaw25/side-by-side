@@ -44,10 +44,15 @@ This creates the `dist/` folder.
 
 ## Use
 
+**The quick way:** open a talk, scripture chapter, or lesson, and tap the Side-by-Side button on the toolbar. (Pin it from the puzzle-piece menu first. Until it has an icon, it shows as an "S".) The same page opens in the other language, side by side in Chrome's Split View. A Portuguese page opens English, and any other language opens Portuguese. If the page is already open in another language, the button switches to that tab instead.
+
+**By hand:**
+
 1. Open a talk or scripture chapter, e.g. `…/study/general-conference/…?lang=eng`.
 2. Open the same page in another language by changing `lang=eng` to another code, such as `lang=por` (Portuguese) or `lang=spa` (Spanish).
 3. Put the two tabs side by side, using Chrome's Split View or two windows.
-4. Scroll either one. The other follows.
+
+Then scroll either one. The other follows.
 
 Tabs are paired automatically when they show the same page in different languages. Tabs showing other pages are left alone.
 
@@ -58,7 +63,7 @@ Tabs are paired automatically when they show the same page in different language
 * **Following links:** navigating one tab doesn't move the other yet. Navigate both to the same page and syncing resumes.
 * **End of a talk:** extra blank space after the last paragraph lets the final paragraphs line up too.
 * **Scrollbar dragging** may not sync. Use the wheel, keyboard, trackpad, or touch.
-* **After updating or reloading the extension,** reload open tabs. Tabs opened before the reload can't talk to the new version.
+* **After updating or reloading the extension,** reload open tabs. Tabs opened before the reload can't talk to the new version. The toolbar button reloads the tab you tap it on if needed.
 
 ## Development
 
