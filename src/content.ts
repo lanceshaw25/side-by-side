@@ -256,7 +256,8 @@ chrome.runtime.onMessage.addListener((message: PositionMessage | PingMessage | W
 // A tab that just loaded (opened by the toolbar button, or reloaded) asks
 // its partner where the reader is and jumps there, instead of sitting at the
 // top of the page until the next scroll.
-const CATCH_UP_GIVE_UP_MS = 5000; // after loading; don't jump around later
+const CATCH_UP_GIVE_UP_MS = 5000; // after the partner answers; don't jump around later
+let catchUpDeadline = 0;
 let catchUp: PositionMessage | null = null; // where to go, until we've got there
 
 // Try to jump to the partner's position. If that paragraph hasn't loaded yet,
@@ -264,8 +265,9 @@ let catchUp: PositionMessage | null = null; // where to go, until we've got ther
 function tryCatchUp(): void {
   if (!catchUp) return;
   // Give up once the reader starts scrolling here, or it's taking too long.
-  // performance.now() counts from when this page started loading.
-  if (readerIsScrollingHere() || performance.now() > CATCH_UP_GIVE_UP_MS) {
+  // (Counted from the answer, not from page load: on a slow machine the page
+  // can take most of 5 seconds before this script even runs.)
+  if (readerIsScrollingHere() || performance.now() > catchUpDeadline) {
     catchUp = null;
     return;
   }
@@ -279,6 +281,7 @@ async function askPartnerWhereTheReaderIs(): Promise<void> {
     if (DEBUG) console.log("catch up to", answer);
     if (!answer) return; // no partner, or it isn't on a paragraph yet
     catchUp = answer;
+    catchUpDeadline = performance.now() + CATCH_UP_GIVE_UP_MS;
     tryCatchUp();
   } catch {
     // The extension was reloaded; reloading the tab fixes it.

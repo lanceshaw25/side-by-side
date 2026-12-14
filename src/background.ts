@@ -109,11 +109,33 @@ async function hasLiveContentScript(tabId: number): Promise<boolean> {
   }
 }
 
+const RELOAD_WAIT_MS = 15000; // stop waiting on a tab that never finishes
+
+// Reload a tab and resolve once it has finished loading (or after
+// RELOAD_WAIT_MS, so a stuck page can't block the button forever).
+function reloadAndWait(tabId: number): Promise<void> {
+  return new Promise((resolve) => {
+    const done = (): void => {
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      clearTimeout(timer);
+      resolve();
+    };
+    const onUpdated = (id: number, info: { status?: string }): void => {
+      if (id === tabId && info.status === "complete") done();
+    };
+    const timer = setTimeout(done, RELOAD_WAIT_MS);
+    // Listen before reloading, so a fast reload can't finish unnoticed.
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    void chrome.tabs.reload(tabId);
+  });
+}
+
 async function openSideBySide(tab: chrome.tabs.Tab): Promise<void> {
   if (tab.id === undefined || !tab.url || !isStudyPage(tab.url)) return;
 
-  // Reload a tab with a stale script so it can sync with the new one.
-  if (!(await hasLiveContentScript(tab.id))) await chrome.tabs.reload(tab.id);
+  // Reload a tab with a stale script so it can sync with the new one, and
+  // wait for it to finish, so it can tell the new tab where the reader is.
+  if (!(await hasLiveContentScript(tab.id))) await reloadAndWait(tab.id);
 
   // Already open in another language? Just switch to it instead of opening
   // another copy.
